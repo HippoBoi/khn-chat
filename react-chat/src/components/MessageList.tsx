@@ -253,7 +253,7 @@ function MessageImage({ image, sender }: { image: ChatImage; sender: string }) {
           if (event.target === event.currentTarget) dialogRef.current?.close();
         }}
       >
-        <button type="button" onClick={() => dialogRef.current?.close()} aria-label="Close image">Close</button>
+        <button type="button" onClick={() => dialogRef.current?.close()} aria-label="Close image">X</button>
         <img src={image.url} alt={`Image sent by ${sender}`} loading="lazy" />
       </dialog>
     </>

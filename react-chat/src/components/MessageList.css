@@ -215,9 +215,13 @@
 .message-image-viewer button {
   display: block;
   margin: 0 0 0.75rem auto;
-  padding: 0.4rem 0.75rem;
+  min-height: 36px;
+  width: 40px;
+  padding: 0;
   border: 1px solid var(--color-border);
-  color: var(--color-text);
+  border-radius: var(--cut-sm);
+  corner-shape: bevel;
+  color: var(--color-muted);
   background: var(--color-panel-raised);
   cursor: pointer;
 }
