@@ -1,9 +1,9 @@
 .message-list {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 0.75rem;
-  min-height: 320px;
-  max-height: 65vh;
+  min-height: 0;
   padding: 1rem;
   overflow-x: hidden;
   overflow-y: auto;

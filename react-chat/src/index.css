@@ -34,8 +34,8 @@
   --color-danger-soft: #462822;
   --color-success: #8dceb0;
   --color-error: #f28b82;
-  --shadow-panel: 5px 5px 0 #0b0806;
-  --shadow-card: 3px 3px 0 #0b0806;
+  --shadow-panel: 7px 7px 0 #000000;
+  --shadow-card: 5px 5px 0 #000000;
   --cut-sm: 10px;
   --cut: 16px;
   --cut-lg: 24px;
@@ -61,8 +61,9 @@ body {
 #root {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
 }
 
 button,
