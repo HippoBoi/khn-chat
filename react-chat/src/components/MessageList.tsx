@@ -3,10 +3,11 @@ import { useChatStore } from '../store/useChatStore';
 import { useConversationStore } from '../store/useConversationStore';
 import { PROFILE_PICTURES } from '../constants/profilePictures';
 import { getUserIdLabel } from '../utils/userIdLabel';
-import type { ChatImage, Message } from '../types/message';
+import type { ChatImage, Message, ReplyPreview } from '../types/message';
 import './MessageList.css';
 import api from '../services/api';
 import { getYouTubeVideoId, VIDEO_PLAYER_MEDIA_QUERY } from '../utils/youtube';
+import { MessageQuote } from './MessageQuote';
 
 const URL_PATTERN = /https?:\/\/[^\s<>]+/gi;
 
@@ -175,6 +176,18 @@ function getMessagePingLabels(message: Message): string[] {
   return (message.pingedUserIds ?? []).map((userId) => getUserIdLabel(userId).label);
 }
 
+function toReplyPreview(message: Message): ReplyPreview {
+  return {
+    id: message.id,
+    sender: message.sender,
+    userId: message.userId,
+    text: message.text,
+    profilePictureIndex: message.profilePictureIndex,
+    profilePictureUrl: message.profilePictureUrl,
+    imageUrl: message.image?.url ?? null,
+  };
+}
+
 const MESSAGE_TIME_FORMATTER = new Intl.DateTimeFormat('en-US', {
   hour: 'numeric',
   minute: '2-digit',
@@ -264,6 +277,8 @@ export function MessageList({ onYouTubeVideoSelect }: MessageListProps) {
   const messages = useChatStore((s) => s.messages);
   const userId = useChatStore((s) => s.userId);
   const setMessages = useChatStore((s) => s.setMessages);
+  const replyingTo = useChatStore((s) => s.replyingTo);
+  const setReplyingTo = useChatStore((s) => s.setReplyingTo);
   const activeConversationId = useConversationStore((s) => s.activeConversationId);
   const messageListRef = useRef<HTMLDivElement>(null);
   const hasSnappedToHistoryRef = useRef(false);
@@ -316,35 +331,60 @@ export function MessageList({ onYouTubeVideoSelect }: MessageListProps) {
     isSnappedToBottomRef.current = isScrolledToBottom(messageListRef.current);
   };
 
+  const renderReplyButton = (message: Message, isSelected: boolean) => (
+    <button
+      type="button"
+      className={`message-reply-button${isSelected ? ' message-reply-button-active' : ''}`}
+      onClick={() => setReplyingTo(toReplyPreview(message))}
+      aria-label={`Reply to ${message.sender}`}
+      aria-pressed={isSelected}
+      title="Reply"
+    >
+      <i className="fa-solid fa-reply" aria-hidden="true"></i>
+    </button>
+  );
+
   return (
     <div ref={messageListRef} className="message-list" onScroll={handleScroll}>
-      {messages.map((msg: Message) => (
-        <div key={msg.id} className={`message-item${msg.userId === userId ? ' message-item-self' : ''}`}>
-          <img
-            className="message-profile-pic"
-            src={getProfilePictureSrc(msg)}
-            alt="profile"
-          />
-          <div className="message-content">
-            <div className="message-header">
-              <span className="message-sender">{msg.sender}</span>
-              {msg.userId === userId && <span className="message-self-label">You</span>}
-              <span className="message-metadata">
-                <UserIdBadge userId={msg.userId} />
-                <MessageTimestamp timestamp={msg.timestamp} />
-              </span>
+      {messages.map((msg: Message) => {
+        const isSelf = msg.userId === userId;
+        const isReplyTarget = replyingTo?.id === msg.id;
+
+        return (
+          <div
+            key={msg.id}
+            className={`message-item${isSelf ? ' message-item-self' : ''}${
+              isReplyTarget ? ' message-item-reply-target' : ''
+            }`}
+          >
+            <img
+              className="message-profile-pic"
+              src={getProfilePictureSrc(msg)}
+              alt="profile"
+            />
+            <div className="message-content">
+              <div className="message-header">
+                <span className="message-sender">{msg.sender}</span>
+                {isSelf && <span className="message-self-label">You</span>}
+                <span className="message-metadata">
+                  <UserIdBadge userId={msg.userId} />
+                  <MessageTimestamp timestamp={msg.timestamp} />
+                </span>
+              </div>
+              {msg.replyTo && <MessageQuote reply={msg.replyTo} />}
+              {msg.image && <MessageImage key={msg.image.id} image={msg.image} sender={msg.sender} />}
+              {msg.text && (
+                <MessageText
+                  text={msg.text}
+                  pingLabels={getMessagePingLabels(msg)}
+                  onYouTubeVideoSelect={onYouTubeVideoSelect}
+                />
+              )}
             </div>
-            {msg.image && <MessageImage key={msg.image.id} image={msg.image} sender={msg.sender} />}
-            {msg.text && (
-              <MessageText
-                text={msg.text}
-                pingLabels={getMessagePingLabels(msg)}
-                onYouTubeVideoSelect={onYouTubeVideoSelect}
-              />
-            )}
+            {renderReplyButton(msg, isReplyTarget)}
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

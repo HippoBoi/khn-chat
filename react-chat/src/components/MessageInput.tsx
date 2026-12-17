@@ -5,6 +5,7 @@ import { useConversationStore } from '../store/useConversationStore';
 import { getUserIdLabel } from '../utils/userIdLabel';
 import { API_BASE_URL } from '../services/api';
 import type { ChatImage, Message } from '../types/message';
+import { MessageQuote } from './MessageQuote';
 import './MessageInput.css';
 
 const MAX_MESSAGE_CHARACTERS = 1000;
@@ -17,6 +18,11 @@ interface MentionSuggestion {
   label: string;
   sender: string;
 }
+
+type PendingMessage = Omit<Message, 'timestamp' | 'replyTo'> & {
+  imageId: string | null;
+  replyToMessageId: string | null;
+};
 
 export function MessageInput() {
   const [text, setText] = useState('');
@@ -31,11 +37,13 @@ export function MessageInput() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadControllerRef = useRef<AbortController | null>(null);
   const sendingRef = useRef(false);
-  const pendingMessageRef = useRef<(Omit<Message, 'timestamp'> & { imageId: string | null }) | null>(null);
+  const pendingMessageRef = useRef<PendingMessage | null>(null);
   const mentionTokenStart = useRef(-1);
   const userId = useChatStore((s) => s.userId);
   const username = useChatStore((s) => s.username);
   const messages = useChatStore((s) => s.messages);
+  const replyingTo = useChatStore((s) => s.replyingTo);
+  const setReplyingTo = useChatStore((s) => s.setReplyingTo);
   const isConnected = useChatStore((s) => s.isConnected);
   const activeConversationId = useConversationStore((s) => s.activeConversationId);
   const profilePictureIndex = useChatStore((s) => s.profilePictureIndex);
@@ -44,6 +52,21 @@ export function MessageInput() {
   const isOverCharacterLimit = text.length > MAX_MESSAGE_CHARACTERS;
 
   useEffect(() => () => uploadControllerRef.current?.abort(), []);
+
+  useEffect(() => {
+    pendingMessageRef.current = null;
+
+    if (!replyingTo) return;
+
+    const frameId = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => cancelAnimationFrame(frameId);
+  }, [replyingTo]);
+
+  const cancelReply = () => {
+    pendingMessageRef.current = null;
+    setReplyingTo(null);
+    inputRef.current?.focus();
+  };
 
   const handleImageSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     let file = event.target.files?.[0];
@@ -211,6 +234,7 @@ export function MessageInput() {
       pingedUserIds: resolvePingedUserIds(trimmed),
       conversationId: activeConversationId,
       imageId: image?.id || null,
+      replyToMessageId: replyingTo?.id || null,
     };
 
     pendingMessageRef.current = message;
@@ -230,6 +254,10 @@ export function MessageInput() {
       }
       if (useConversationStore.getState().activeConversationId === activeConversationId) {
         addMessage(response.message);
+      }
+      if (message.replyToMessageId &&
+          useChatStore.getState().replyingTo?.id === message.replyToMessageId) {
+        setReplyingTo(null);
       }
       setText('');
       setImage(null);
@@ -318,37 +346,44 @@ export function MessageInput() {
             ))}
           </ul>
         )}
-        <button
-          type="button"
-          className="action-button"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={!isConnected || isUploading || isSending}
-          aria-label="Upload image"
-          title="Upload image">
-          <i className="fa-solid fa-image" aria-hidden="true"></i>
-        </button>
-        <input
-          ref={inputRef}
-          type="text"
-          value={text}
-          onChange={(e) => handleChange(e.target.value)}
-          onKeyDown={handleKeyDown}
-          className={isOverCharacterLimit ? 'message-input-error' : undefined}
-          placeholder="Message..."
-          aria-label="Message"
-          disabled={!isConnected || isSending}
-          aria-invalid={isOverCharacterLimit}
-          aria-describedby={isOverCharacterLimit ? 'message-character-error' : undefined}
-        />
-        <button
-          type="button"
-          className="message-send-button fa-solid fa-play"
-          onClick={handleSend}
-          disabled={!isConnected || (!text.trim() && !image) || isOverCharacterLimit || isUploading || isSending}
-          aria-label="Send message"
-          title="Send message"
-        >
-        </button>
+        {replyingTo && (
+          <div className="message-composer-reply">
+            <MessageQuote reply={replyingTo} onRemove={cancelReply} />
+          </div>
+        )}
+        <div className="message-composer-row">
+          <button
+            type="button"
+            className="action-button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={!isConnected || isUploading || isSending}
+            aria-label="Upload image"
+            title="Upload image">
+            <i className="fa-solid fa-image" aria-hidden="true"></i>
+          </button>
+          <input
+            ref={inputRef}
+            type="text"
+            value={text}
+            onChange={(e) => handleChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            className={isOverCharacterLimit ? 'message-input-error' : undefined}
+            placeholder="Message..."
+            aria-label="Message"
+            disabled={!isConnected || isSending}
+            aria-invalid={isOverCharacterLimit}
+            aria-describedby={isOverCharacterLimit ? 'message-character-error' : undefined}
+          />
+          <button
+            type="button"
+            className="message-send-button fa-solid fa-play"
+            onClick={handleSend}
+            disabled={!isConnected || (!text.trim() && !image) || isOverCharacterLimit || isUploading || isSending}
+            aria-label="Send message"
+            title="Send message"
+          >
+          </button>
+        </div>
       </div>
       {sendError && <p className="message-upload-error" role="alert">{sendError}</p>}
       {isOverCharacterLimit && (

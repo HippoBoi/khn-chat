@@ -17,8 +17,9 @@
 .message-composer-input-wrap {
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 0.25rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.3rem;
   width: 100%;
   padding: 0.35rem 0.4rem;
   overflow: visible;
@@ -38,6 +39,19 @@
 .message-composer-input-wrap:has(input.message-input-error) {
   border-color: var(--color-danger-strong);
   background: var(--color-danger-soft);
+}
+
+.message-composer-reply {
+  position: relative;
+  z-index: 1;
+}
+
+.message-composer-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  width: 100%;
 }
 
 .message-composer-input-wrap input,
@@ -155,8 +169,12 @@
 
 @media (max-width: 420px) {
   .message-composer-input-wrap {
-    gap: 0.15rem;
+    gap: 0.2rem;
     padding: 0.25rem 0.3rem;
+  }
+
+  .message-composer-row {
+    gap: 0.15rem;
   }
 
   .action-button,

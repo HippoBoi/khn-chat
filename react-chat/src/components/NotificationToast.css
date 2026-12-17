@@ -35,6 +35,10 @@
   border-left: 2.5px solid var(--color-primary);
 }
 
+.toast-item--reply {
+  border-left: 2.5px solid var(--color-accent);
+}
+
 .toast-item--system {
   border-left: 2.5px solid var(--color-success);
 }

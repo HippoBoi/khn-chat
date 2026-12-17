@@ -84,6 +84,47 @@
   background: var(--color-primary-soft);
 }
 
+.message-item-reply-target {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary-soft) 55%, var(--color-panel-raised));
+  box-shadow: 0 0 0 2px var(--color-primary-soft), var(--shadow-card);
+}
+
+.message-item-self.message-item-reply-target {
+  background: color-mix(in srgb, var(--color-primary-soft) 75%, var(--color-primary) 12%);
+}
+
+.message-reply-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  margin-top: 0.15rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cut-sm);
+  corner-shape: bevel;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  transition: color 160ms ease, background 160ms ease;
+}
+
+.message-reply-button:hover,
+.message-reply-button:focus-visible {
+  color: var(--color-primary);
+  background: var(--color-panel-soft);
+}
+
+.message-reply-button-active {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
 .message-self-label {
   border-radius: 4px;
   corner-shape: bevel;

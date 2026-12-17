@@ -45,6 +45,7 @@ export const useConversationStore = create<ConversationState>()((set, get) => ({
     if (current === id) return;
     set({ activeConversationId: id });
     useChatStore.getState().setMessages([]);
+    useChatStore.getState().setReplyingTo(null);
     socket.emit('join-conversation', { conversationId: id });
     get().clearUnread(id);
     const userId = useChatStore.getState().userId;
@@ -61,16 +62,19 @@ export const useConversationStore = create<ConversationState>()((set, get) => ({
         params: { userId },
       });
       const conversations = response.data.conversations;
-      set((state) => {
-        const activeStillExists = conversations.some((c) => c.id === state.activeConversationId);
-        return {
+      const activeStillExists = conversations.some((c) => c.id === get().activeConversationId);
+
+      if (activeStillExists) {
+        set({ conversations, hasLoaded: true });
+      } else {
+        useChatStore.getState().setReplyingTo(null);
+        set({
           conversations,
           hasLoaded: true,
-          activeConversationId: activeStillExists
-            ? state.activeConversationId
-            : conversations[0]?.id ?? DEFAULT_CONVERSATION_ID,
-        };
-      });
+          activeConversationId: conversations[0]?.id ?? DEFAULT_CONVERSATION_ID,
+        });
+      }
+
       socket.emit('join-conversation', { conversationId: get().activeConversationId });
     } catch {
       set({ hasLoaded: true });

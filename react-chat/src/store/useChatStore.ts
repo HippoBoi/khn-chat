@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Message } from '../types/message';
+import type { Message, ReplyPreview } from '../types/message';
 
 interface ChatState {
   messages: Message[];
+  replyingTo: ReplyPreview | null;
   isConnected: boolean;
   isChatVisible: boolean;
   userId: string;
@@ -13,6 +14,7 @@ interface ChatState {
   uploadedProfilePictureUrl: string | null;
   addMessage: (message: Message) => void;
   setMessages: (messages: Message[]) => void;
+  setReplyingTo: (reply: ReplyPreview | null) => void;
   setConnected: (connected: boolean) => void;
   setChatVisible: (visible: boolean) => void;
   setUsername: (username: string) => void;
@@ -25,6 +27,7 @@ export const useChatStore = create<ChatState>()(
   persist(
     (set) => ({
       messages: [],
+      replyingTo: null,
       isConnected: false,
       isChatVisible: false,
       userId: crypto.randomUUID(),
@@ -39,6 +42,7 @@ export const useChatStore = create<ChatState>()(
             : [...state.messages, message],
         })),
       setMessages: (messages) => set({ messages }),
+      setReplyingTo: (replyingTo) => set({ replyingTo }),
       setConnected: (connected) => set({ isConnected: connected }),
       setChatVisible: (visible) => set({ isChatVisible: visible }),
       setUsername: (username) => set({ username }),

@@ -515,20 +515,49 @@ function validateConversationMemberIds(value, excludeUserId) {
 }
 
 async function notifyRecipients(message) {
-    const recipientUserIds = message.pingedUserIds || [];
+    const pingedUserIds = message.pingedUserIds || [];
+    const replyRecipientId = message.replyTo?.userId || null;
+    const notifyReplyAuthor = replyRecipientId &&
+        replyRecipientId.toLowerCase() !== (message.userId || "").toLowerCase();
 
-    await notifyUsers({
-        conversationId: message.conversationId,
-        type: "message",
-        title: message.sender,
-        body: message.text || "Image",
-        data: {
-            messageId: message.id,
-            profilePictureUrl: message.profilePictureUrl || null,
-            profilePictureIndex: message.profilePictureIndex,
-            pingedUserIds: recipientUserIds,
-        },
-    }, recipientUserIds);
+    if (notifyReplyAuthor) {
+        const replyText = message.text.trim();
+        const preview = replyText
+            ? `${replyText.slice(0, 160)}${replyText.length > 160 ? "..." : ""}`
+            : "a photo";
+
+        await notifyUsers({
+            conversationId: message.conversationId,
+            type: "reply",
+            title: message.sender,
+            body: `Replied to your message: ${preview}`,
+            data: {
+                messageId: message.id,
+                replyToMessageId: message.replyTo.id,
+                profilePictureUrl: message.profilePictureUrl || null,
+                profilePictureIndex: message.profilePictureIndex,
+            },
+        }, [replyRecipientId]);
+    }
+
+    const recipientUserIds = pingedUserIds.filter(
+        (userId) => !notifyReplyAuthor || userId.toLowerCase() !== replyRecipientId.toLowerCase()
+    );
+
+    if (recipientUserIds.length > 0) {
+        await notifyUsers({
+            conversationId: message.conversationId,
+            type: "message",
+            title: message.sender,
+            body: message.text || "Image",
+            data: {
+                messageId: message.id,
+                profilePictureUrl: message.profilePictureUrl || null,
+                profilePictureIndex: message.profilePictureIndex,
+                pingedUserIds: recipientUserIds,
+            },
+        }, recipientUserIds);
+    }
 }
 
 async function notifyConversationInvite(conversation) {
@@ -630,6 +659,7 @@ function validateMessagePayload(payload, conversationId) {
     const profilePictureUrl = validateProfilePictureUrl(payload.profilePictureUrl);
     const pingedUserIds = validatePingedUserIds(payload.pingedUserIds, userId);
     const imageId = validateUserId(payload.imageId);
+    const replyToMessageId = validateReplyToMessageId(payload.replyToMessageId);
     const id = validateUserId(payload.id) || crypto.randomUUID();
 
     if (!text && !imageId) {
@@ -654,7 +684,22 @@ function validateMessagePayload(payload, conversationId) {
         profilePictureIndex: Number.isFinite(profilePictureIndex) ? profilePictureIndex : 0,
         profilePictureUrl,
         pingedUserIds,
+        replyToMessageId,
     };
+}
+
+function validateReplyToMessageId(value) {
+    if (value === undefined || value === null || value === "") {
+        return null;
+    }
+
+    const messageId = String(value).trim();
+
+    if (!userIdPattern.test(messageId)) {
+        throw httpError(400, "Reply target is invalid");
+    }
+
+    return messageId.toLowerCase();
 }
 
 function validateUserId(value) {
@@ -962,6 +1007,40 @@ function validateProfilePictureUrl(value) {
     return profilePictureUrl;
 }
 
+const messageSelectColumns = `
+    m.id,
+    m.conversation_id,
+    m.text,
+    m.sender,
+    m.user_id,
+    m.timestamp,
+    m.profile_picture_index,
+    m.profile_picture_url,
+    m.pinged_user_ids,
+    m.image,
+    p.id AS reply_id,
+    p.sender AS reply_sender,
+    p.user_id AS reply_user_id,
+    p.text AS reply_text,
+    p.profile_picture_index AS reply_profile_picture_index,
+    p.profile_picture_url AS reply_profile_picture_url,
+    p.image AS reply_image
+`;
+
+async function getMessageById(queryable, id) {
+    const result = await queryable.query(
+        `
+            SELECT ${messageSelectColumns}
+            FROM messages m
+            LEFT JOIN messages p ON p.id = m.reply_to_message_id
+            WHERE m.id = $1
+        `,
+        [id]
+    );
+
+    return result.rows[0] ? mapMessageRow(result.rows[0]) : null;
+}
+
 function createPostgresDatabase(config) {
     const pool = new Pool({
         connectionString: config.connectionString,
@@ -978,6 +1057,7 @@ function createPostgresDatabase(config) {
                     sender TEXT NOT NULL,
                     timestamp BIGINT NOT NULL,
                     profile_picture_index INTEGER NOT NULL DEFAULT 0,
+                    reply_to_message_id UUID REFERENCES messages (id) ON DELETE SET NULL,
                     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
                 );
 
@@ -997,6 +1077,12 @@ function createPostgresDatabase(config) {
 
                 ALTER TABLE messages
                 ADD COLUMN IF NOT EXISTS image JSONB;
+
+                ALTER TABLE messages
+                ADD COLUMN IF NOT EXISTS reply_to_message_id UUID REFERENCES messages (id) ON DELETE SET NULL;
+
+                CREATE INDEX IF NOT EXISTS messages_reply_to_message_id_idx
+                    ON messages (reply_to_message_id);
             `);
 
             await pool.query(`
@@ -1264,11 +1350,24 @@ function createPostgresDatabase(config) {
                 if (existing.rows.length) {
                     const saved = mapMessageRow(existing.rows[0]);
                     if (saved.conversationId !== message.conversationId || saved.userId !== message.userId ||
-                        saved.text !== message.text || (saved.image?.id || null) !== message.imageId) {
+                        saved.text !== message.text || (saved.image?.id || null) !== message.imageId ||
+                        (existing.rows[0].reply_to_message_id || null) !== message.replyToMessageId) {
                         throw httpError(409, "Message ID is already in use");
                     }
+                    const duplicate = await getMessageById(client, id);
                     await client.query("COMMIT");
-                    return { message: saved, isNew: false };
+                    return { message: duplicate, isNew: false };
+                }
+
+                if (message.replyToMessageId) {
+                    const replyTarget = await client.query(
+                        "SELECT id, conversation_id FROM messages WHERE id = $1 FOR SHARE",
+                        [message.replyToMessageId]
+                    );
+                    if (!replyTarget.rows.length ||
+                        replyTarget.rows[0].conversation_id !== message.conversationId) {
+                        throw httpError(400, "failed couldn't find the reply user");
+                    }
                 }
 
                 let image = null;
@@ -1296,7 +1395,7 @@ function createPostgresDatabase(config) {
                     );
                 }
 
-                const result = await client.query(
+                await client.query(
                     `
                         INSERT INTO messages (
                             id,
@@ -1308,20 +1407,10 @@ function createPostgresDatabase(config) {
                             profile_picture_index,
                             profile_picture_url,
                             pinged_user_ids,
-                            image
+                            image,
+                            reply_to_message_id
                         )
-                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-                        RETURNING
-                            id,
-                            conversation_id,
-                            text,
-                            sender,
-                            user_id,
-                            timestamp,
-                            profile_picture_index,
-                            profile_picture_url,
-                            pinged_user_ids,
-                            image
+                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
                     `,
                     [
                         id,
@@ -1334,6 +1423,7 @@ function createPostgresDatabase(config) {
                         message.profilePictureUrl,
                         JSON.stringify(message.pingedUserIds || []),
                         JSON.stringify(image),
+                        message.replyToMessageId,
                     ]
                 );
 
@@ -1353,8 +1443,9 @@ function createPostgresDatabase(config) {
                     });
                 }
 
+                const saved = await getMessageById(client, id);
                 await client.query("COMMIT");
-                return { message: mapMessageRow(result.rows[0]), isNew: true };
+                return { message: saved, isNew: true };
             } catch (error) {
                 await client.query("ROLLBACK");
                 throw error;
@@ -1371,26 +1462,17 @@ function createPostgresDatabase(config) {
 
             if (after && Number.isFinite(afterTimestamp)) {
                 params.push(afterTimestamp);
-                afterClause = "AND timestamp > $3";
+                afterClause = "AND m.timestamp > $3";
             }
 
             const result = await pool.query(
                 `
-                    SELECT
-                        id,
-                        conversation_id,
-                        text,
-                        sender,
-                        user_id,
-                        timestamp,
-                        profile_picture_index,
-                        profile_picture_url,
-                        pinged_user_ids,
-                        image
-                    FROM messages
-                    WHERE conversation_id = $1
+                    SELECT ${messageSelectColumns}
+                    FROM messages m
+                    LEFT JOIN messages p ON p.id = m.reply_to_message_id
+                    WHERE m.conversation_id = $1
                     ${afterClause}
-                    ORDER BY timestamp DESC
+                    ORDER BY m.timestamp DESC
                     LIMIT $2
                 `,
                 params
@@ -1829,7 +1911,20 @@ async function backfillUserTags(queryable) {
     }
 }
 
+function mapChatImage(image) {
+    if (!image) {
+        return null;
+    }
+
+    return {
+        ...image,
+        url: `${normalizeUrlBase(process.env.S3_PROFILE_PICTURES_PUBLIC_BASE_URL)}/${image.key}`,
+    };
+}
+
 function mapMessageRow(row) {
+    const image = mapChatImage(row.image);
+
     return {
         id: row.id,
         conversationId: row.conversation_id,
@@ -1840,9 +1935,15 @@ function mapMessageRow(row) {
         profilePictureIndex: row.profile_picture_index,
         profilePictureUrl: row.profile_picture_url,
         pingedUserIds: row.pinged_user_ids || [],
-        image: row.image ? {
-            ...row.image,
-            url: `${normalizeUrlBase(process.env.S3_PROFILE_PICTURES_PUBLIC_BASE_URL)}/${row.image.key}`,
+        image,
+        replyTo: row.reply_id ? {
+            id: row.reply_id,
+            sender: row.reply_sender,
+            userId: row.reply_user_id,
+            text: row.reply_text,
+            profilePictureIndex: row.reply_profile_picture_index,
+            profilePictureUrl: row.reply_profile_picture_url,
+            imageUrl: mapChatImage(row.reply_image)?.url || null,
         } : null,
     };
 }

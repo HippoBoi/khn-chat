@@ -5,7 +5,7 @@ import type { Notification } from '../types/notification';
 
 export interface ToastNotification {
   id: string;
-  type: 'message' | 'system' | 'error';
+  type: 'message' | 'reply' | 'system' | 'error';
   title: string;
   body: string;
   sender?: string;

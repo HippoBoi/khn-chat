@@ -71,7 +71,7 @@ export function useNotification() {
       }
 
       addToast({
-        type: 'message',
+        type: notification.type === 'reply' ? 'reply' : 'message',
         title: notification.title,
         body: notification.body,
         sender: notification.title,
