@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Message, ReplyPreview } from '../types/message';
+import { appendCachedMessage } from '../services/messageCache';
 
 interface ChatState {
   messages: Message[];
@@ -35,12 +36,14 @@ export const useChatStore = create<ChatState>()(
       profilePictureIndex: 0,
       profilePictureUrl: null,
       uploadedProfilePictureUrl: null,
-      addMessage: (message) =>
+      addMessage: (message) => {
         set((state) => ({
           messages: state.messages.some((existing) => existing.id === message.id)
             ? state.messages
             : [...state.messages, message],
-        })),
+        }));
+        void appendCachedMessage(message.conversationId || 'public', message).catch(() => {});
+      },
       setMessages: (messages) => set({ messages }),
       setReplyingTo: (replyingTo) => set({ replyingTo }),
       setConnected: (connected) => set({ isConnected: connected }),

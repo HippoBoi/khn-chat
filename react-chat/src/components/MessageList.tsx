@@ -6,6 +6,11 @@ import { getUserIdLabel } from '../utils/userIdLabel';
 import type { ChatImage, Message, ReplyPreview } from '../types/message';
 import './MessageList.css';
 import api from '../services/api';
+import {
+  getCachedMessages,
+  mergeCachedMessages,
+  mergeMessages,
+} from '../services/messageCache';
 import { getYouTubeVideoId, VIDEO_PLAYER_MEDIA_QUERY } from '../utils/youtube';
 import { MessageQuote } from './MessageQuote';
 
@@ -291,12 +296,49 @@ export function MessageList({ onYouTubeVideoSelect }: MessageListProps) {
     hasSnappedToHistoryRef.current = false;
 
     const fetchMessages = async () => {
-      const response = await api.get<MessagesResponse>(
-        `/conversations/${encodeURIComponent(activeConversationId)}/messages`,
-      );
+      const cached = await getCachedMessages(activeConversationId);
       if (cancelled) return;
-      setMessages(response.data.messages);
-      setLoadedConversationId(activeConversationId);
+
+      if (cached) {
+        setMessages(cached);
+        setLoadedConversationId(activeConversationId);
+      }
+
+      const latestCachedTimestamp = cached?.reduce(
+        (latest, message) => Math.max(latest, message.timestamp),
+        0,
+      ) ?? 0;
+
+      try {
+        const response = await api.get<MessagesResponse>(
+          `/conversations/${encodeURIComponent(activeConversationId)}/messages`,
+          latestCachedTimestamp > 0
+            ? { params: { after: Math.max(0, latestCachedTimestamp - 1) } }
+            : undefined,
+        );
+        if (cancelled) return;
+
+        const incoming = response.data.messages;
+        if (cached && incoming.length === 0) return;
+
+        const liveMessages = useChatStore
+          .getState()
+          .messages.filter(
+            (message) => (message.conversationId || 'public') === activeConversationId,
+          );
+        const nextMessages = mergeMessages(
+          mergeMessages(cached ?? [], liveMessages),
+          incoming,
+        );
+        setMessages(nextMessages);
+        setLoadedConversationId(activeConversationId);
+        await mergeCachedMessages(activeConversationId, nextMessages);
+      } catch {
+        if (cancelled) return;
+        if (!cached) {
+          setLoadedConversationId(activeConversationId);
+        }
+      }
     };
 
     fetchMessages();
