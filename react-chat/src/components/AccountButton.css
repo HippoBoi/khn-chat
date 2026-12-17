@@ -5,9 +5,13 @@
     gap: 0.5rem;
     color: var(--color-text-strong);
     background: var(--color-panel);
-    border: 1.5px solid var(--color-border);
+    border: 1.5px solid var(--color-primary);
     cursor: pointer;
     padding: 0.25rem 0.5rem;
+}
+
+.account-button:hover:not(:disabled) {
+    border-color: var(--color-primary);
 }
 
 .account-button p {

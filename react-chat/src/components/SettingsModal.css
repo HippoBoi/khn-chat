@@ -36,6 +36,7 @@
 }
 
 .settings-modal-close {
+  border-color: var(--color-border);
   color: var(--color-muted);
   background-color: var(--color-panel-raised);
   min-height: 36px;
@@ -43,6 +44,10 @@
   border-radius: var(--cut-sm);
   corner-shape: bevel;
   padding: 0;
+}
+
+.settings-modal-close:hover:not(:disabled) {
+  border-color: var(--color-border);
 }
 
 .settings-modal-row {

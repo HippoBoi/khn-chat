@@ -6,7 +6,7 @@
   min-height: 0;
   width: 62px;
   height: 36px;
-  border: 1.5px solid var(--color-border);
+  border: 1.5px solid var(--color-primary);
   border-radius: var(--cut-sm);
   corner-shape: bevel;
   padding: 0;
@@ -17,6 +17,11 @@
 .push-toggle:disabled {
   cursor: not-allowed;
   color: var(--color-muted-soft);
+  border-color: var(--color-primary);
+}
+
+.push-toggle:hover:not(:disabled) {
+  border-color: var(--color-primary);
 }
 
 .push-toggle-track {
