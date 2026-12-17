@@ -7,7 +7,6 @@
   justify-content: center;
   padding: 1rem;
   background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(2px);
 }
 
 .update-prompt {
@@ -15,11 +14,12 @@
   flex-direction: column;
   gap: 0.75rem;
   width: min(100%, 400px);
-  border: 1px solid var(--color-border);
+  border: 1.5px solid var(--color-border-strong);
   border-radius: var(--cut-lg);
   corner-shape: bevel;
   padding: 1.1rem;
   background: var(--color-panel-solid);
+  box-shadow: var(--shadow-panel);
 }
 
 .update-prompt-header {

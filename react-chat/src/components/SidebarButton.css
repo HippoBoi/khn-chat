@@ -10,10 +10,12 @@
   padding: 0;
   color: var(--color-text-strong);
   font-size: 1.1rem;
-  background: transparent;
+  border: 1.5px solid var(--color-primary);
+  background: var(--color-panel);
 }
 
 .sidebar-button:hover:not(:disabled) {
+  border-color: var(--color-primary);
   filter: none;
   background: var(--color-panel-soft);
 }

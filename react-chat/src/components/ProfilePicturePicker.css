@@ -31,7 +31,7 @@
   height: 52px;
   border-radius: var(--cut-sm);
   corner-shape: bevel;
-  border: 2px solid transparent;
+  border: 1.5px solid transparent;
   cursor: pointer;
   padding: 3px;
   background: var(--color-panel-soft);

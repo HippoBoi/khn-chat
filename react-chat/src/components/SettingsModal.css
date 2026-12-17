@@ -7,7 +7,6 @@
   justify-content: center;
   padding: 1rem;
   background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(2px);
 }
 
 .settings-modal {
@@ -15,7 +14,7 @@
   flex-direction: column;
   gap: 0.85rem;
   width: min(100%, 400px);
-  border: 1px solid var(--color-border);
+  border: 1.5px solid var(--color-border-strong);
   border-radius: var(--cut-lg);
   corner-shape: bevel;
   padding: 1.1rem;
@@ -37,6 +36,7 @@
 }
 
 .settings-modal-close {
+  border-color: var(--color-border);
   color: var(--color-muted);
   background-color: var(--color-panel-raised);
   min-height: 36px;
@@ -44,6 +44,10 @@
   border-radius: var(--cut-sm);
   corner-shape: bevel;
   padding: 0;
+}
+
+.settings-modal-close:hover:not(:disabled) {
+  border-color: var(--color-border);
 }
 
 .settings-modal-row {

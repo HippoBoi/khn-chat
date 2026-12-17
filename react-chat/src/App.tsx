@@ -72,16 +72,16 @@ function App() {
         onClose={() => setIsSidebarOpen(false)}
       />
       <main className="app-container">
+        {activeConversation ? (
+          <h1 className="active-conversation-label" aria-live="polite">
+            {activeConversation.name}
+          </h1>
+        ) : null}
         {isChatVisible ? (
           <MessageList onYouTubeVideoSelect={setSelectedYouTubeVideoId} />
         ) : (
           <ConnectionLoading />
         )}
-        {activeConversation ? (
-          <p className="active-conversation-label" aria-live="polite">
-            {activeConversation.name}
-          </p>
-        ) : null}
         <MessageInput key={activeConversationId} />
       </main>
 

@@ -262,6 +262,7 @@ function MessageImage({ image, sender }: { image: ChatImage; sender: string }) {
 
 export function MessageList({ onYouTubeVideoSelect }: MessageListProps) {
   const messages = useChatStore((s) => s.messages);
+  const userId = useChatStore((s) => s.userId);
   const setMessages = useChatStore((s) => s.setMessages);
   const activeConversationId = useConversationStore((s) => s.activeConversationId);
   const messageListRef = useRef<HTMLDivElement>(null);
@@ -318,7 +319,7 @@ export function MessageList({ onYouTubeVideoSelect }: MessageListProps) {
   return (
     <div ref={messageListRef} className="message-list" onScroll={handleScroll}>
       {messages.map((msg: Message) => (
-        <div key={msg.id} className="message-item">
+        <div key={msg.id} className={`message-item${msg.userId === userId ? ' message-item-self' : ''}`}>
           <img
             className="message-profile-pic"
             src={getProfilePictureSrc(msg)}
@@ -327,6 +328,7 @@ export function MessageList({ onYouTubeVideoSelect }: MessageListProps) {
           <div className="message-content">
             <div className="message-header">
               <span className="message-sender">{msg.sender}</span>
+              {msg.userId === userId && <span className="message-self-label">You</span>}
               <span className="message-metadata">
                 <UserIdBadge userId={msg.userId} />
                 <MessageTimestamp timestamp={msg.timestamp} />

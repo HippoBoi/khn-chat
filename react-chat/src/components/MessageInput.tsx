@@ -334,7 +334,8 @@ export function MessageInput() {
           onChange={(e) => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}
           className={isOverCharacterLimit ? 'message-input-error' : undefined}
-          placeholder="..."
+          placeholder="Message..."
+          aria-label="Message"
           disabled={!isConnected || isSending}
           aria-invalid={isOverCharacterLimit}
           aria-describedby={isOverCharacterLimit ? 'message-character-error' : undefined}

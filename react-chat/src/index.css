@@ -9,36 +9,37 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --color-page: #151218;
-  --color-text: #eee8e5;
+  --color-page: #17120f;
+  --color-text: #F4E7D3;
   --color-text-strong: #fff5e9;
-  --color-muted: #b6adb9;
-  --color-muted-soft: #a398aa;
-  --color-panel: rgba(30, 26, 35, 0.94);
-  --color-panel-solid: #241f2b;
-  --color-panel-soft: #211c27;
-  --color-panel-raised: #292330;
-  --color-border: rgba(223, 210, 179, 0.4);
-  --color-border-strong: #d4c7aa;
-  --color-primary: #f4b860;
-  --color-primary-strong: #eea447;
-  --color-primary-soft: rgba(244, 184, 96, 0.14);
-  --color-on-primary: #24180c;
+  --color-muted: #C7B29B;
+  --color-muted-soft: #b6a08b;
+  --color-muted-strong: #2b221d;
+  --color-panel: #1f1815;
+  --color-panel-solid: #251d18;
+  --color-panel-soft: #1e1814;
+  --color-panel-raised: #33211e;
+  --color-border: #E85D4A;
+  --color-border-strong: #F27B67;
+  --color-primary: #FFD447;
+  --color-primary-strong: #F2BC35;
+  --color-primary-soft: #3B2B16;
+  --color-on-primary: #24170C;
   --color-accent: #83c9bf;
   --color-accent-strong: #a2dfd3;
-  --color-accent-soft: rgba(131, 201, 191, 0.12);
-  --color-accent-border: rgba(131, 201, 191, 0.48);
+  --color-accent-soft: #253c35;
+  --color-accent-border: #83c9bf;
   --color-danger: #ffc0b8;
   --color-danger-strong: #f28b82;
-  --color-danger-soft: rgba(242, 139, 130, 0.12);
+  --color-danger-soft: #462822;
   --color-success: #8dceb0;
-  --color-error: #a23f4b;
-  --shadow-panel: 0 24px 80px rgba(0, 0, 0, 0.38);
-  --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.26);
-  --cut-sm: 12px;
-  --cut: 20px;
-  --cut-lg: 28px;
-  --octagon-clip: polygon(30% 0%, 80% 0%, 100% 30%, 100% 80%, 80% 100%, 30% 100%, 0% 80%, 0% 30%);
+  --color-error: #f28b82;
+  --shadow-panel: 7px 7px 0 #000000;
+  --shadow-card: 5px 5px 0 #000000;
+  --cut-sm: 10px;
+  --cut: 16px;
+  --cut-lg: 24px;
+  --octagon-clip: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%);
   --page-background: var(--color-page);
   color-scheme: dark;
 }
@@ -60,8 +61,9 @@ body {
 #root {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
 }
 
 button,
@@ -71,13 +73,13 @@ input {
 
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-primary);
   outline-offset: 3px;
 }
 
 ::selection {
-  color: var(--color-text-strong);
-  background: #395e59;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
 }
 
 .message-user-id-0 { color: #ffe0ae; background: #784821; }
@@ -108,7 +110,30 @@ a:focus-visible {
 @supports not (corner-shape: bevel) {
   .bevel,
   .bevel-sm,
-  .bevel-lg {
+  .bevel-lg,
+  button,
+  input,
+  .chat-sidebar,
+  .app-navbar,
+  .message-list,
+  .message-item,
+  .message-user-id,
+  .message-self-label,
+  .message-composer-input-wrap,
+  .mention-suggestions,
+  .message-image-preview,
+  .message-upload-status,
+  .video-player,
+  .account-modal,
+  .settings-modal,
+  .settings-modal-row,
+  .chat-modal,
+  .chat-modal-badge,
+  .profile-crop-modal,
+  .profile-crop-editor,
+  .push-toggle-track,
+  .toast-item,
+  .update-prompt {
     border-radius: 0 !important;
   }
 }
@@ -116,4 +141,15 @@ a:focus-visible {
 .octagon {
   border-radius: 0 !important;
   clip-path: var(--octagon-clip);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

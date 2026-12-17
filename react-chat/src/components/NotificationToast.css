@@ -15,12 +15,11 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  border: 1px solid var(--color-border);
+  border: 1.5px solid var(--color-border-strong);
   border-radius: var(--cut);
   corner-shape: bevel;
   padding: 0.75rem 1rem;
   background: var(--color-panel);
-  backdrop-filter: blur(18px);
   box-shadow: var(--shadow-card);
   cursor: pointer;
   pointer-events: auto;
@@ -33,15 +32,15 @@
 }
 
 .toast-item--message {
-  border-left: 3px solid var(--color-accent);
+  border-left: 2.5px solid var(--color-primary);
 }
 
 .toast-item--system {
-  border-left: 3px solid var(--color-success);
+  border-left: 2.5px solid var(--color-success);
 }
 
 .toast-item--error {
-  border-left: 3px solid var(--color-danger-strong);
+  border-left: 2.5px solid var(--color-danger-strong);
 }
 
 .toast-item-header {
